@@ -2,13 +2,39 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useSocket } from '../context/SocketContext';
 import Canvas from '../components/Canvas';
 import Chat from '../components/Chat';
-import { Pencil, Eraser, Clock, Trophy, User, MessageCircle, RefreshCw } from 'lucide-react';
+import { Pencil, Eraser, Clock, Trophy, User, MessageCircle, RefreshCw, Palette } from 'lucide-react';
 
 const Game = ({ room, username, onGameOver }) => {
     const socket = useSocket();
     const [timer, setTimer] = useState(room.gameState.timer || 0);
     const [messages, setMessages] = useState(room.chat || []);
     const [wordOptions, setWordOptions] = useState([]);
+
+    // Drawing tool states
+    const [selectedColor, setSelectedColor] = useState('#000000');
+    const [penSize, setPenSize] = useState(5);
+    const [activeTool, setActiveTool] = useState('pen');
+
+    // Color palette
+    const colors = [
+        '#000000', // Black
+        '#FF0000', // Red
+        '#00FF00', // Green
+        '#0000FF', // Blue
+        '#FFFF00', // Yellow
+        '#FF00FF', // Magenta
+        '#00FFFF', // Cyan
+        '#FF8800', // Orange
+        '#8B4513', // Brown
+        '#FFFFFF', // White
+    ];
+
+    // Pen sizes
+    const penSizes = [
+        { label: 'S', value: 2 },
+        { label: 'M', value: 5 },
+        { label: 'L', value: 10 },
+    ];
 
     // Game State derived from room
     const isDrawer = room.gameState.drawer === socket.id;
@@ -142,18 +168,91 @@ const Game = ({ room, username, onGameOver }) => {
                 {/* Canvas Wrapper */}
                 <div className="flex-1 bg-slate-100 p-6 flex items-center justify-center relative overflow-hidden">
                     <div className="relative shadow-xl rounded-xl border border-slate-200 bg-white overflow-hidden">
-                        <Canvas isDrawer={isDrawer} />
+                        <Canvas isDrawer={isDrawer} color={selectedColor} lineWidth={penSize} tool={activeTool} />
 
-                        {/* Floating Controls for Drawer */}
+                        {/* Drawing Toolbar for Drawer */}
                         {isDrawer && (
-                            <div className="absolute top-4 right-4 flex flex-col gap-2">
-                                <button
-                                    onClick={handleClearCanvas}
-                                    className="p-3 bg-white border border-slate-200 rounded-full shadow-lg hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-all text-slate-600"
-                                    title="Clear Canvas"
-                                >
-                                    <Eraser size={20} />
-                                </button>
+                            <div className="absolute top-4 left-4 bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 space-y-4 max-w-[200px]">
+                                {/* Tool Toggle */}
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Tool</label>
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={() => setActiveTool('pen')}
+                                            className={`flex-1 p-3 rounded-lg border-2 transition-all ${activeTool === 'pen'
+                                                    ? 'border-blue-500 bg-blue-50 text-blue-600'
+                                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                                                }`}
+                                            title="Pen"
+                                        >
+                                            <Pencil size={20} className="mx-auto" />
+                                        </button>
+                                        <button
+                                            onClick={() => setActiveTool('eraser')}
+                                            className={`flex-1 p-3 rounded-lg border-2 transition-all ${activeTool === 'eraser'
+                                                    ? 'border-pink-500 bg-pink-50 text-pink-600'
+                                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                                                }`}
+                                            title="Eraser"
+                                        >
+                                            <Eraser size={20} className="mx-auto" />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Color Picker */}
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1">
+                                        <Palette size={12} />
+                                        Color
+                                    </label>
+                                    <div className="grid grid-cols-5 gap-2">
+                                        {colors.map((color) => (
+                                            <button
+                                                key={color}
+                                                onClick={() => setSelectedColor(color)}
+                                                className={`w-8 h-8 rounded-lg border-2 transition-all ${selectedColor === color
+                                                        ? 'border-blue-500 scale-110 shadow-md'
+                                                        : 'border-slate-300 hover:scale-105'
+                                                    }`}
+                                                style={{ backgroundColor: color }}
+                                                title={color}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Pen Size */}
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Size</label>
+                                    <div className="flex gap-2">
+                                        {penSizes.map((size) => (
+                                            <button
+                                                key={size.value}
+                                                onClick={() => setPenSize(size.value)}
+                                                className={`flex-1 p-3 rounded-lg border-2 transition-all font-bold ${penSize === size.value
+                                                        ? 'border-blue-500 bg-blue-50 text-blue-600'
+                                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                                                    }`}
+                                                title={`${size.value}px`}
+                                            >
+                                                {size.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Clear Canvas */}
+                                <div className="pt-2 border-t border-slate-200">
+                                    <button
+                                        onClick={handleClearCanvas}
+                                        className="w-full py-2 px-3 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 hover:border-red-300 transition-all text-red-600 font-medium text-sm flex items-center justify-center gap-2"
+                                        title="Clear Canvas"
+                                    >
+                                        <RefreshCw size={16} />
+                                        Clear
+                                    </button>
+                                </div>
                             </div>
                         )}
                     </div>

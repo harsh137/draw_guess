@@ -226,15 +226,18 @@ const startTurn = (io, roomId) => {
         round: room.gameState.currentRound
     };
 
-    // Send to drawer with options
-    // Using io.to(drawer.id) explicitly
-    io.to(drawer.id).emit('round_start', { ...roundData, wordOptions });
-
-    // Send to others without options
-    room.players.forEach(p => {
-        if (p.id !== drawer.id) {
-            io.to(p.id).emit('round_start', roundData);
-        }
+    // Send to everyone in the room with different data
+    // Drawer gets word options, others don't
+    io.in(roomId).fetchSockets().then(sockets => {
+        sockets.forEach(s => {
+            if (s.id === drawer.id) {
+                // Send word options to drawer
+                s.emit('round_start', { ...roundData, wordOptions });
+            } else {
+                // Send without options to guessers
+                s.emit('round_start', roundData);
+            }
+        });
     });
 };
 

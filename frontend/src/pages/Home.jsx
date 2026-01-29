@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { useSocket } from '../context/SocketContext';
-import { Play, Users, PenTool } from 'lucide-react';
+import { Play, Users, PenTool, X } from 'lucide-react';
 
 const Home = ({ onJoinRoom }) => {
     const socket = useSocket();
     const [username, setUsername] = useState('');
     const [roomCode, setRoomCode] = useState('');
+    const [showNameModal, setShowNameModal] = useState(false);
+    const [modalUsername, setModalUsername] = useState('');
+    const [pendingRoomCode, setPendingRoomCode] = useState('');
 
     const handleCreateRoom = () => {
         if (!username) return alert('Please enter a username');
@@ -19,15 +22,33 @@ const Home = ({ onJoinRoom }) => {
     };
 
     const handleJoinRoom = () => {
-        if (!username || !roomCode) return alert('Please enter username and room code');
+        if (!roomCode) return alert('Please enter room code');
 
+        // If username is already provided, join directly
+        if (username) {
+            joinRoomWithUsername(roomCode, username);
+        } else {
+            // Show modal to get username
+            setPendingRoomCode(roomCode);
+            setShowNameModal(true);
+        }
+    };
+
+    const joinRoomWithUsername = (code, name) => {
         // Connect manually now
         if (!socket.connected) socket.connect();
 
-        socket.emit('join_room', { roomId: roomCode, username }, ({ room, error }) => {
+        socket.emit('join_room', { roomId: code, username: name }, ({ room, error }) => {
             if (error) return alert(error);
-            onJoinRoom(room, username);
+            onJoinRoom(room, name);
         });
+    };
+
+    const handleModalJoin = () => {
+        if (!modalUsername.trim()) return alert('Please enter a username');
+
+        setShowNameModal(false);
+        joinRoomWithUsername(pendingRoomCode, modalUsername);
     };
 
     return (
@@ -93,6 +114,51 @@ const Home = ({ onJoinRoom }) => {
             <div className="mt-8 text-slate-400 text-sm">
                 Simple. Fast. Fun.
             </div>
+
+            {/* Name Entry Modal */}
+            {showNameModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 animate-fadeIn">
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 relative animate-slideUp">
+                        <button
+                            onClick={() => setShowNameModal(false)}
+                            className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors"
+                        >
+                            <X size={24} />
+                        </button>
+
+                        <div className="text-center mb-6">
+                            <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-green-100 text-green-600 mb-4">
+                                <Users size={28} />
+                            </div>
+                            <h2 className="text-2xl font-bold text-slate-900">Join Room</h2>
+                            <p className="text-slate-500 mt-2">Enter your name to continue</p>
+                        </div>
+
+                        <div className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium text-slate-700 mb-2">Display Name</label>
+                                <input
+                                    type="text"
+                                    placeholder="Enter your name..."
+                                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:bg-white transition-all"
+                                    value={modalUsername}
+                                    onChange={(e) => setModalUsername(e.target.value)}
+                                    onKeyPress={(e) => e.key === 'Enter' && handleModalJoin()}
+                                    autoFocus
+                                />
+                            </div>
+
+                            <button
+                                onClick={handleModalJoin}
+                                className="w-full py-3 bg-green-500 hover:bg-green-600 text-white font-bold rounded-lg transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                            >
+                                <Users size={20} />
+                                Join Room
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
