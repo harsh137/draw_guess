@@ -44,6 +44,8 @@ const Game = ({ room, username, onGameOver }) => {
         if (!socket) return;
 
         console.log("Game Mounted. Socket ID:", socket.id);
+        console.log("Initial isDrawer:", isDrawer);
+        console.log("Initial wordOptions:", wordOptions);
 
         socket.on('chat_message', (msg) => {
             setMessages((prev) => [...prev, msg]);
@@ -55,10 +57,18 @@ const Game = ({ room, username, onGameOver }) => {
 
         // Unified round_start handler
         socket.on('round_start', ({ drawer, timer, wordOptions: options }) => {
-            console.log("Round started. Drawer:", drawer, "Options:", options);
+            console.log("🎯 ROUND_START EVENT RECEIVED");
+            console.log("  - Drawer ID:", drawer);
+            console.log("  - My Socket ID:", socket.id);
+            console.log("  - Am I drawer?:", drawer === socket.id);
+            console.log("  - Word Options:", options);
+            console.log("  - Timer:", timer);
+
             if (options && options.length > 0) {
+                console.log("✅ Setting word options:", options);
                 setWordOptions(options);
             } else {
+                console.log("❌ No word options received");
                 setWordOptions([]);
             }
             setTimer(timer);
@@ -75,6 +85,14 @@ const Game = ({ room, username, onGameOver }) => {
             socket.off('game_over');
         };
     }, [socket, room]);
+
+    // Debug: Track wordOptions changes
+    useEffect(() => {
+        console.log("📝 wordOptions state changed:", wordOptions);
+        console.log("📝 wordOptions.length:", wordOptions.length);
+        console.log("📝 Current isDrawer:", isDrawer);
+        console.log("📝 Should show modal?:", isDrawer && wordOptions.length > 0);
+    }, [wordOptions, isDrawer]);
 
     const handleWordSelect = (word) => {
         if (!word) return;
@@ -180,8 +198,8 @@ const Game = ({ room, username, onGameOver }) => {
                                         <button
                                             onClick={() => setActiveTool('pen')}
                                             className={`flex-1 p-3 rounded-lg border-2 transition-all ${activeTool === 'pen'
-                                                    ? 'border-blue-500 bg-blue-50 text-blue-600'
-                                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                                                ? 'border-blue-500 bg-blue-50 text-blue-600'
+                                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                                                 }`}
                                             title="Pen"
                                         >
@@ -190,8 +208,8 @@ const Game = ({ room, username, onGameOver }) => {
                                         <button
                                             onClick={() => setActiveTool('eraser')}
                                             className={`flex-1 p-3 rounded-lg border-2 transition-all ${activeTool === 'eraser'
-                                                    ? 'border-pink-500 bg-pink-50 text-pink-600'
-                                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                                                ? 'border-pink-500 bg-pink-50 text-pink-600'
+                                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                                                 }`}
                                             title="Eraser"
                                         >
@@ -212,8 +230,8 @@ const Game = ({ room, username, onGameOver }) => {
                                                 key={color}
                                                 onClick={() => setSelectedColor(color)}
                                                 className={`w-8 h-8 rounded-lg border-2 transition-all ${selectedColor === color
-                                                        ? 'border-blue-500 scale-110 shadow-md'
-                                                        : 'border-slate-300 hover:scale-105'
+                                                    ? 'border-blue-500 scale-110 shadow-md'
+                                                    : 'border-slate-300 hover:scale-105'
                                                     }`}
                                                 style={{ backgroundColor: color }}
                                                 title={color}
@@ -231,8 +249,8 @@ const Game = ({ room, username, onGameOver }) => {
                                                 key={size.value}
                                                 onClick={() => setPenSize(size.value)}
                                                 className={`flex-1 p-3 rounded-lg border-2 transition-all font-bold ${penSize === size.value
-                                                        ? 'border-blue-500 bg-blue-50 text-blue-600'
-                                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                                                    ? 'border-blue-500 bg-blue-50 text-blue-600'
+                                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                                                     }`}
                                                 title={`${size.value}px`}
                                             >

@@ -81,12 +81,23 @@ const registerSocketHandlers = (io, socket) => {
     // --- Game Events ---
 
     socket.on('start_game', () => {
+        console.log('🎮 START_GAME event received from socket:', socket.id);
         const roomId = socketRoomMap[socket.id];
+        console.log('  - Room ID:', roomId);
         const room = getRoom(roomId);
+        console.log('  - Room exists:', !!room);
+        console.log('  - Is host:', room && room.host === socket.id);
+        console.log('  - Game running:', room && room.gameState.isRunning);
 
         if (room && room.host === socket.id && !room.gameState.isRunning) {
+            console.log('✅ Starting game for room:', roomId);
             updateRoomState(roomId, { isRunning: true, currentRound: 1, currentDrawerIndex: 0 });
             startTurn(io, roomId);
+        } else {
+            console.log('❌ Cannot start game:');
+            if (!room) console.log('   - Room not found');
+            if (room && room.host !== socket.id) console.log('   - Not the host');
+            if (room && room.gameState.isRunning) console.log('   - Game already running');
         }
     });
 
@@ -202,17 +213,24 @@ const registerSocketHandlers = (io, socket) => {
 };
 
 const startTurn = (io, roomId) => {
+    console.log('🎬 START_TURN called for room:', roomId);
     const room = getRoom(roomId);
-    if (!room) return;
+    if (!room) {
+        console.log('❌ Room not found in startTurn');
+        return;
+    }
 
     // Select drawer
     const drawerIndex = room.gameState.currentDrawerIndex % room.players.length;
     const drawer = room.players[drawerIndex];
+    console.log('  - Drawer index:', drawerIndex);
+    console.log('  - Drawer:', drawer);
 
     room.gameState.drawer = drawer.id;
     room.canvas = [];
 
     const wordOptions = getRandomWords();
+    console.log('  - Word options generated:', wordOptions);
 
     updateRoomState(roomId, { drawer: drawer.id, word: null, timer: 0, guessedPlayers: [] });
 
@@ -226,18 +244,23 @@ const startTurn = (io, roomId) => {
         round: room.gameState.currentRound
     };
 
+    console.log('  - Fetching sockets in room...');
     // Send to everyone in the room with different data
     // Drawer gets word options, others don't
     io.in(roomId).fetchSockets().then(sockets => {
+        console.log('  - Found', sockets.length, 'sockets in room');
         sockets.forEach(s => {
             if (s.id === drawer.id) {
                 // Send word options to drawer
+                console.log('  ✅ Sending word options to drawer:', s.id);
                 s.emit('round_start', { ...roundData, wordOptions });
             } else {
                 // Send without options to guessers
+                console.log('  📢 Sending round_start to guesser:', s.id);
                 s.emit('round_start', roundData);
             }
         });
+        console.log('  ✅ All round_start events sent');
     });
 };
 
