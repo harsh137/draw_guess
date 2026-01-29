@@ -8,7 +8,14 @@ const getServerUrl = () => {
     return import.meta.env.VITE_SERVER_URL || 'http://localhost:5000';
 }
 const socket = io(getServerUrl(), {
-    autoConnect: false // Don't connect automatically
+    autoConnect: false, // Don't connect automatically
+    transports: ['websocket', 'polling'], // Try websocket first, fallback to polling
+    reconnection: true,
+    reconnectionAttempts: 5,
+    reconnectionDelay: 1000,
+    timeout: 20000, // Increase timeout for slower connections
+    forceNew: false,
+    upgrade: true
 });
 
 export const useSocket = () => {
@@ -20,6 +27,23 @@ export const SocketProvider = ({ children }) => {
     // but we might want to track connection status if needed.
 
     useEffect(() => {
+        // Debug connection events
+        socket.on('connect', () => {
+            console.log('✅ Socket connected:', socket.id);
+        });
+
+        socket.on('disconnect', (reason) => {
+            console.log('❌ Socket disconnected:', reason);
+        });
+
+        socket.on('connect_error', (error) => {
+            console.error('🔴 Socket connection error:', error);
+        });
+
+        socket.on('reconnect_attempt', (attemptNumber) => {
+            console.log('🔄 Reconnection attempt:', attemptNumber);
+        });
+
         // Cleanup on unmount (only if needed, usually app lives forever)
         return () => {
             if (socket.connected) socket.disconnect();
